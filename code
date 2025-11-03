@@ -10779,16 +10779,18 @@ fun ReportsScreen(
                                 scope.launch {
                                     selectedCar?.let { car ->
                                         val file = ExportUtils.exportToPdf(
-                                            context,
-                                            "${car.brand} ${car.model}",
-                                            filteredActivities,
-                                            totalCost,
-                                            costByType,
-                                            currency,
-                                            startDate,
-                                            endDate,
-                                            car.fuelType  // ✅ Pass fuel type
-                                        )
+    context,
+    "${car.brand} ${car.model}",
+    filteredActivities,
+    totalCost,
+    costByType,
+    currency,
+    startDate,
+    endDate,
+    car.fuelType,           // ✅ Pass fuel type
+    car.vin,                // ✅ NEW: Pass VIN
+    car.registrationNumber  // ✅ NEW: Pass registration number
+)
                                         if (file != null) {
                                             exportSuccessMessage = "✅ PDF report saved to Downloads/CarFy/Reports\n📄 ${file.name}"
                                             pendingShareFile = Pair(file, "application/pdf")
@@ -11411,17 +11413,17 @@ private fun shareFile(context: Context, file: File, mimeType: String) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Car Maintenance Report")
+            //putExtra(Intent.EXTRA_SUBJECT, "CarFy Report")
+            putExtra(Intent.EXTRA_TITLE, file.name)  // ✅ ADD THIS LINE
             putExtra(
                 Intent.EXTRA_TEXT,
-                "Car maintenance report generated on ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())}"
+                "CarFy report generated on ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())}"
             )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         
         context.startActivity(Intent.createChooser(shareIntent, "Share Report"))
     } catch (e: Exception) {
-        e.printStackTrace()
         Toast.makeText(
             context,
             "Failed to share file: ${e.message}",
@@ -11429,7 +11431,6 @@ private fun shareFile(context: Context, file: File, mimeType: String) {
         ).show()
     }
 }
-
 
 
 ===== FILE: C:\Users\drajw\AndroidStudioProjects\Car_Maintenance\app\src\main\java\com\drajwer86\car_maintenance\ui\screens\SettingsScreen.kt =====
@@ -13077,7 +13078,8 @@ fun shareBackupFile(context: Context, file: File) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "application/zip"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "CarFy Backup")
+            //putExtra(Intent.EXTRA_SUBJECT, "CarFy Backup")
+            putExtra(Intent.EXTRA_TITLE, file.name)  // ✅ ADD THIS LINE
             putExtra(
                 Intent.EXTRA_TEXT,
                 "CarFy backup created on ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())}"
@@ -15045,16 +15047,18 @@ object ExportUtils {
     private val dateOnlyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     
     suspend fun exportToPdf(
-        context: Context,
-        carName: String,
-        activities: List<ActivityComplete>,
-        totalCost: Double,
-        costByType: Map<String, Double>,
-        currency: String,
-        startDate: Long?,
-        endDate: Long?,
-        carFuelType: String
-    ): File? = withContext(Dispatchers.IO) {
+    context: Context,
+    carName: String,
+    activities: List<ActivityComplete>,
+    totalCost: Double,
+    costByType: Map<String, Double>,
+    currency: String,
+    startDate: Long?,
+    endDate: Long?,
+    carFuelType: String,
+    vin: String,                      // ✅ NEW PARAMETER
+    registrationNumber: String        // ✅ NEW PARAMETER
+): File? = withContext(Dispatchers.IO) {
         try {
             val exportDir = File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
@@ -15123,18 +15127,19 @@ object ExportUtils {
             )
             
             document.add(Paragraph("Car: $carName").setFontSize(14f))
-            
-            // ✅ UPDATED: Show fuel type with text only (no emojis)
-            val fuelTypeDisplay = getFuelTypeDisplayText(carFuelType)
-            document.add(Paragraph("Fuel Type: $fuelTypeDisplay").setFontSize(12f))
-            
-            if (startDate != null && endDate != null) {
-                document.add(
-                    Paragraph(
-                        "Period: ${dateOnlyFormat.format(Date(startDate))} to ${dateOnlyFormat.format(Date(endDate))}"
-                    ).setFontSize(12f)
-                )
-            }
+
+// ✅ UPDATED: Show fuel type with text only (no emojis)
+val fuelTypeDisplay = getFuelTypeDisplayText(carFuelType)
+document.add(Paragraph("Fuel Type: $fuelTypeDisplay").setFontSize(12f))
+document.add(Paragraph("VIN: $vin").setFontSize(12f))
+document.add(Paragraph("Registration Number: $registrationNumber").setFontSize(12f))
+if (startDate != null && endDate != null) {
+    document.add(
+        Paragraph(
+            "Period: ${dateOnlyFormat.format(Date(startDate))} to ${dateOnlyFormat.format(Date(endDate))}"
+        ).setFontSize(12f)
+    )
+}
             
             document.add(Paragraph("\n"))
             
